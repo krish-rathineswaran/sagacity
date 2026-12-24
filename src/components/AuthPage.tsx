@@ -153,7 +153,10 @@ export function AuthPage({ mode, onAuthed, onNavigate }: AuthPageProps) {
               {isSignup ? 'Sign in' : 'Create an account'}
             </button>
           </p>
-          <p className="sa-auth-fine">Password hashed with scrypt. Sessions use HTTP-only cookies.</p>
+          <p className="sa-auth-fine">
+            Password hashed with scrypt. Sessions use HTTP-only cookies. By continuing you agree to the{' '}
+            <a href="/terms">Terms of Service</a> and the <a href="/privacy">Privacy Policy</a>.
+          </p>
         </div>
       </main>
     </div>

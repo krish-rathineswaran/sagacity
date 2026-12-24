@@ -4,6 +4,8 @@ import { authApi } from './lib/api';
 import type { AiStatus, User } from './types';
 import { Landing } from './components/Landing';
 import { AuthPage } from './components/AuthPage';
+import { LegalPage } from './components/LegalPage';
+import { legalDocumentFor } from './content/legal';
 import { LogoMark } from './components/Brand';
 import { ToastProvider } from './components/Toast';
 import { Workspace } from './workspace/Workspace';
@@ -77,6 +79,7 @@ export default function App() {
 
   const isAuthPath = path === '/login' || path === '/signup';
   const isAppPath = path === '/app' || path.startsWith('/app/');
+  const legalDoc = legalDocumentFor(path);
 
   // Signed-out visitors who open an app URL go to the login page.
   useEffect(() => {
@@ -117,6 +120,8 @@ export default function App() {
           onAuthed={handleAuthed}
           onNavigate={navigate}
         />
+      ) : legalDoc ? (
+        <LegalPage doc={legalDoc} onNavigate={navigate} />
       ) : isAppPath && user ? (
         <Workspace user={user} path={path} navigate={navigate} onSignOut={handleSignOut} />
       ) : (
