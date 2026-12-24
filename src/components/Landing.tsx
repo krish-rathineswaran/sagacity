@@ -829,7 +829,11 @@ export function Landing({ user, onOpenAuth, onOpenWorkspace }: LandingProps) {
           </section>
         </main>
 
-        <footer className="lp-footer">© 2026 Sagacity</footer>
+        <footer className="lp-footer">
+          <span>© 2026 Sagacity</span>
+          <a href="/terms">Terms of Service</a>
+          <a href="/privacy">Privacy Policy</a>
+        </footer>
       </div>
     </div>
   );
