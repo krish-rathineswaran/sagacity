@@ -1,0 +1,41 @@
+/* Hallmark · checked: 2026-12-23 · genre: modern-minimal (inferred)
+ * floor: 0 FAIL · fixed: 54, 67, 48, 24a, 39a, 34, 27, 25 · reflex: 0 · finish: reviewed
+ * built: the project · redesign: polish · v2.0.0 */
+/* Legacy Sagacity styles first, so Tailwind utilities (loaded after them) can
+   override them at equal specificity. Preflight is disabled in tailwind.config.ts. */
+@import '../src/styles/base.css';
+@import '../src/styles/landing.css';
+@import '../src/styles/workspace.css';
+@import '../src/styles/responsive.css';
+@import '../src/styles/research.css';
+@import '../src/styles/saas.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* shadcn/ui design tokens. Prefixed with --sh- so they never collide with the
+   existing Sagacity palette in src/styles/base.css. */
+:root {
+  /* Black ramp and violet accent, matching src/styles/base.css. */
+  --sh-background: 240 17% 2%;
+  --sh-foreground: 47 31% 94%;
+  --sh-card: 258 28% 7%;
+  --sh-card-foreground: 47 31% 94%;
+  --sh-popover: 258 28% 5%;
+  --sh-popover-foreground: 47 31% 94%;
+  --sh-primary: 259 63% 78%;
+  --sh-primary-foreground: 263 43% 8%;
+  --sh-secondary: 257 28% 9%;
+  --sh-secondary-foreground: 47 31% 94%;
+  --sh-muted: 257 28% 9%;
+  --sh-muted-foreground: 254 17% 62%;
+  --sh-accent: 259 63% 78%;
+  --sh-accent-foreground: 263 43% 8%;
+  --sh-destructive: 7 60% 76%;
+  --sh-destructive-foreground: 258 28% 7%;
+  --sh-border: 255 20% 17%;
+  --sh-input: 255 20% 17%;
+  --sh-ring: 259 63% 78%;
+  --sh-radius: 1rem;
+}

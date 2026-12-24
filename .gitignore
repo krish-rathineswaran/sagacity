@@ -221,3 +221,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Sagacity
+node_modules/
+dist/
+.data/
+.venv/
+.next/
+.env*
+!.env.example
+*.log
+*.tsbuildinfo
+
+# Local screenshots and design tooling
+shots/
+unslop/
+.hallmark/
+/*.png
