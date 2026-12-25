@@ -53,8 +53,9 @@ Add your Cloudflare Workers AI keys (`CLOUDFLARE_ACCOUNT_ID` and
 `CLOUDFLARE_API_TOKEN`) in `.env.local`. For the automatic fallback, add
 `GROQ_API_KEY` too. Keys stay on the server and never reach the browser.
 Without a key, AI steps show a clear "unavailable" state. On a hosted server
-such as Render, add the same variables in the service environment instead of a
-file.
+such as Railway, add the same variables in the service environment instead of a
+file. The repo includes a `Dockerfile` and `railway.json` for Railway; the app
+listens on Railway's `PORT` and answers health checks at `/api/health`.
 
 Optional PDF extraction setup:
 

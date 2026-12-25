@@ -1,0 +1,14 @@
+.git
+.github
+.next
+node_modules
+.data
+.venv
+.env
+.env.*
+!.env.example
+shots
+unslop
+.hallmark
+*.log
+*.tsbuildinfo
