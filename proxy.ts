@@ -8,13 +8,14 @@ import { NextRequest, NextResponse } from 'next/server';
  */
 
 const SENSITIVE_PATH =
-  /^\/(?:\.env|\.git|\.next|node_modules|supabase|src|app|scripts)(?:\/|$)|^\/(?:package(?:-lock)?\.json|tsconfig\.json|next\.config\.(?:ts|js|mjs)|requirements\.txt|Dockerfile)(?:\/|$)/i;
+  /^\/(?:\.env|\.git|\.next|node_modules|supabase|src|scripts)(?:\/|$)|^\/(?:package(?:-lock)?\.json|tsconfig\.json|next\.config\.(?:ts|js|mjs)|requirements\.txt|Dockerfile)(?:\/|$)/i;
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 function isSameOrigin(request: NextRequest): boolean {
   const site = (request.headers.get('sec-fetch-site') || '').toLowerCase();
-  if (site && site !== 'same-origin' && site !== 'none') return false;
+  if (site === 'same-origin') return true;
+  if (site && site !== 'none') return false;
   const origin = request.headers.get('origin');
   if (!origin) return true;
   const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')

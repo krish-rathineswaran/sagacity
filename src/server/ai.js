@@ -6,14 +6,29 @@ import {
   getAdaptionConfig,
   testAdaptionConnection,
 } from '../lib/ai/adaption.ts';
+import {
+  CLOUDFLARE_BASE_URL_TEMPLATE,
+  CLOUDFLARE_DEFAULT_MODEL,
+  callCloudflare,
+  getCloudflareConfig,
+  isCloudflareBaseTemplate,
+  testCloudflareConnection,
+} from '../lib/ai/cloudflare.ts';
 import { GROQ_BASE_URL, GROQ_DEFAULT_MODEL, callGroq, getGroqConfig, testGroqConnection } from '../lib/ai/groq.ts';
 
 export const AI_PRESETS = {
+  cloudflare: {
+    label: 'Cloudflare Workers AI (primary research engine)',
+    baseUrl: CLOUDFLARE_BASE_URL_TEMPLATE,
+    model: CLOUDFLARE_DEFAULT_MODEL,
+    note: 'Cloudflare Workers AI is tried first. Groq is used automatically when Cloudflare is rate-limited, out of quota, or unavailable. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN on the server. The base URL is built from the account ID.',
+    requiresKey: true,
+  },
   groq: {
-    label: 'Groq (primary research engine)',
+    label: 'Groq (fallback research engine)',
     baseUrl: GROQ_BASE_URL,
     model: GROQ_DEFAULT_MODEL,
-    note: 'Groq handles research questions, paper analysis, synthesis, and summaries. Set GROQ_API_KEY and GROQ_MODEL on the server, or save a key here.',
+    note: 'Groq handles research questions, paper analysis, synthesis, and summaries when Cloudflare Workers AI is unavailable, rate-limited, or out of quota, or when Groq is selected here. Set GROQ_API_KEY and GROQ_MODEL on the server, or save a key here.',
     requiresKey: true,
   },
   adaption: {
@@ -78,6 +93,11 @@ function adaptionEnvConfig() {
   return { baseUrl: cfg.baseUrl, model: cfg.model, apiKey: cfg.apiKey, ready: cfg.configured };
 }
 
+function cloudflareEnvConfig() {
+  const cfg = getCloudflareConfig();
+  return { baseUrl: cfg.baseUrl, model: cfg.model, apiKey: cfg.apiKey, ready: cfg.configured };
+}
+
 export function getAIConfig(userRow) {
   let provider;
   let baseUrl;
@@ -85,8 +105,9 @@ export function getAIConfig(userRow) {
   let apiKey;
 
   const envGroq = getGroqConfig();
+  const envCloudflare = cloudflareEnvConfig();
 
-  if (userRow && userRow.ai_provider) {
+  if (userRow && userRow.ai_provider && AI_PRESETS[userRow.ai_provider]) {
     provider = userRow.ai_provider;
     baseUrl = userRow.ai_base_url || '';
     model = userRow.ai_model || '';
@@ -110,9 +131,18 @@ export function getAIConfig(userRow) {
         apiKey: String(apiKey || env.apiKey),
       };
     }
+    if (provider === 'cloudflare') {
+      return {
+        provider,
+        baseUrl: String(baseUrl || envCloudflare.baseUrl).replace(/\/+$/, ''),
+        model: String(model || envCloudflare.model),
+        apiKey: String(apiKey || envCloudflare.apiKey),
+      };
+    }
   } else {
-    // Primary research engine: Groq when the server configures it. Adaption Labs
-    // is the adaptive engine and is only the research engine when selected on purpose.
+    // Primary research engine: Cloudflare Workers AI when the server configures
+    // it, otherwise Groq. Adaption Labs is the adaptive engine and is only the
+    // research engine when selected on purpose.
     const explicitProvider = (process.env.AI_PROVIDER || '').toLowerCase();
     const envAdaption = adaptionEnvConfig();
     if (explicitProvider === 'adaption') {
@@ -120,6 +150,11 @@ export function getAIConfig(userRow) {
       baseUrl = envAdaption.baseUrl;
       model = envAdaption.model;
       apiKey = envAdaption.apiKey;
+    } else if (explicitProvider === 'cloudflare' || (envCloudflare.ready && (!explicitProvider || explicitProvider === 'groq'))) {
+      provider = 'cloudflare';
+      baseUrl = envCloudflare.baseUrl;
+      model = envCloudflare.model;
+      apiKey = envCloudflare.apiKey;
     } else if (explicitProvider === 'groq' || (envGroq.configured && !explicitProvider)) {
       provider = 'groq';
       baseUrl = envGroq.baseUrl;
@@ -133,9 +168,9 @@ export function getAIConfig(userRow) {
     }
   }
 
-  if (!AI_PRESETS[provider]) provider = envGroq.configured ? 'groq' : 'kilo';
+  if (!AI_PRESETS[provider]) provider = envCloudflare.ready ? 'cloudflare' : envGroq.configured ? 'groq' : 'kilo';
   const preset = AI_PRESETS[provider];
-  const env = provider === 'adaption' ? adaptionEnvConfig() : provider === 'groq' ? envGroq : { baseUrl: '', model: '', apiKey: '' };
+  const env = provider === 'adaption' ? adaptionEnvConfig() : provider === 'cloudflare' ? envCloudflare : provider === 'groq' ? envGroq : { baseUrl: '', model: '', apiKey: '' };
   return {
     provider,
     baseUrl: String(baseUrl || preset.baseUrl || env.baseUrl || '').replace(/\/+$/, ''),
@@ -167,6 +202,16 @@ export function aiStatus(config) {
     if (config.apiKey && !env.apiKey) note = 'Using the saved adaptive engine key.';
     else if (env.apiKey) note = 'Using the server adaptive engine key from the environment.';
     if (!config.apiKey) note = 'The adaptive engine is not configured on the server.';
+  }
+  if (config.provider === 'cloudflare') {
+    const env = getCloudflareConfig();
+    envKey = Boolean(env.envKey);
+    if (config.apiKey && env.envKey && config.apiKey === env.apiKey) {
+      note = 'Using the server CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID from the environment. Groq is used when Cloudflare is unavailable.';
+    } else if (config.apiKey) {
+      note = 'Cloudflare Workers AI calls use your saved configuration.';
+    }
+    if (!config.apiKey) note = 'Cloudflare Workers AI is not configured on the server.';
   }
   if (config.provider === 'groq') {
     const env = getGroqConfig();
@@ -219,6 +264,13 @@ export function buildConfigInput({ provider, baseUrl, model, apiKey, existingKey
     const env = getGroqConfig();
     if (env.apiKey) key = env.apiKey;
     if (!key) throw new HttpError(400, 'Set GROQ_API_KEY on the server or enter an API key for Groq.');
+  }
+  if (cleanProvider === 'cloudflare') {
+    const env = getCloudflareConfig();
+    if (isCloudflareBaseTemplate(cleanBase)) cleanBase = env.baseUrl;
+    if (!key) key = env.apiKey;
+    if (!key) throw new HttpError(400, 'Set CLOUDFLARE_API_TOKEN on the server or enter an API token for Cloudflare.');
+    if (!cleanBase) throw new HttpError(400, 'Set CLOUDFLARE_ACCOUNT_ID on the server or enter the Cloudflare base URL.');
   }
   if (cleanProvider === 'adaption') {
     const env = adaptionEnvConfig();
@@ -427,6 +479,52 @@ export function callAI({ userRow, config = null, system, prompt, json = false, m
       const text = await callFreePollinations(cfg, fullPrompt);
       return { text, model: cfg.model, provider: cfg.provider, mode: 'free' };
     }
+    if (cfg.provider === 'cloudflare') {
+      const outcome = await callCloudflare({
+        system,
+        prompt,
+        json: Boolean(json),
+        schemaName,
+        schema,
+        maxTokens,
+        temperature,
+        apiKey: cfg.apiKey,
+        model: cfg.model,
+        baseUrl: cfg.baseUrl,
+      });
+      if (outcome.ok) {
+        return { text: outcome.text, model: outcome.model, provider: 'cloudflare', mode: 'api' };
+      }
+      const fallback = getGroqConfig();
+      if (fallback.configured) {
+        const fallbackOutcome = await callGroq({
+          system,
+          prompt,
+          json: Boolean(json),
+          schemaName,
+          schema,
+          maxTokens,
+          temperature,
+          apiKey: fallback.apiKey,
+          model: fallback.model,
+          baseUrl: fallback.baseUrl,
+        });
+        if (fallbackOutcome.ok) {
+          return { text: fallbackOutcome.text, model: fallbackOutcome.model, provider: 'groq', mode: 'api' };
+        }
+        const status = fallbackOutcome.code === 'rate_limited' ? 429 : fallbackOutcome.code === 'unauthorized' ? 502 : fallbackOutcome.code === 'timeout' ? 504 : 502;
+        throw new HttpError(status, fallbackOutcome.message);
+      }
+      const status =
+        outcome.code === 'rate_limited'
+          ? 429
+          : outcome.code === 'timeout'
+            ? 504
+            : outcome.code === 'capacity' || outcome.code === 'server_error'
+              ? 503
+              : 502;
+      throw new HttpError(status, outcome.message);
+    }
     if (cfg.provider === 'groq') {
       const outcome = await callGroq({
         system,
@@ -475,6 +573,14 @@ export function callAI({ userRow, config = null, system, prompt, json = false, m
 
 export async function testAIConfig(config) {
   try {
+    if (config?.provider === 'cloudflare') {
+      const result = await testCloudflareConnection({
+        apiKey: config.apiKey,
+        model: config.model,
+        baseUrl: config.baseUrl,
+      });
+      return { ok: result.ok, message: result.message, sample: result.sample };
+    }
     if (config?.provider === 'adaption') {
       const result = await testAdaptionConnection({
         apiKey: config.apiKey,

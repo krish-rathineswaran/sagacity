@@ -454,6 +454,7 @@ export interface SettingsResponse {
   presets: Record<string, PresetInfo>;
   research?: EngineSummary;
   adaptive?: EngineSummary & { baseUrl?: string };
+  cloudflare?: { configured: boolean; envKey: boolean; model: string; baseUrl: string };
   groq?: { configured: boolean; envKey: boolean; model: string; baseUrl: string };
   aiUsage?: { used: number; limit: number; remaining: number; resetsAt: string };
 }

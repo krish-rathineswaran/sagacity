@@ -1,6 +1,6 @@
 # Sagacity Terms of Service
 
-Last updated: December 24, 2026
+Last updated: December 25, 2026
 
 These terms are the same as the in-app page at `/terms`.
 
@@ -49,9 +49,13 @@ the service for you. We describe this in the Privacy Policy.
 ## 6. Third-party content and services
 
 Sagacity uses academic indexes (OpenAlex, Semantic Scholar, Crossref, arXiv),
-AI providers, and a database host to run the service. Papers and citations
-belong to their authors and publishers. Your use of a paper is subject to its
-license and the terms of the source.
+AI providers (Cloudflare Workers AI as the main research engine, Groq as an
+automatic fallback, Adaption Labs for feedback adaptation, and other optional
+providers when configured), and a database host to run the service. Providers
+receive only the content needed for the step you started, and their own terms
+apply to that processing. Papers and citations belong to their authors and
+publishers. Your use of a paper is subject to its license and the terms of the
+source.
 
 ## 7. Availability and changes
 

@@ -26,8 +26,10 @@ you give changes the next search plan.
 - Next.js 16 (App Router), React 19, TypeScript
 - Postgres (Supabase) with Row-Level Security; local PGlite database for
   development
-- Server-side AI providers (Groq by default; Kilo, OpenRouter, Pollinations,
-  or Adaption Labs can be configured with environment variables)
+- Server-side AI providers (Cloudflare Workers AI as the main research engine,
+  with Groq as automatic fallback; Adaption Labs for feedback adaptation; Kilo,
+  OpenRouter, Pollinations, or a custom OpenAI-compatible endpoint can be
+  configured with environment variables)
 - Python 3 and PyMuPDF for PDF text extraction
 
 ## Run locally
@@ -47,9 +49,12 @@ With no `DATABASE_URL`, the app creates a local Postgres-compatible database
 at `.data/pgdata` and applies migrations on first use. For a hosted database,
 set `DATABASE_URL` in `.env.local`. See `.env.example` for all variables.
 
-Add at least one AI provider key (for example `GROQ_API_KEY`) in `.env.local`.
-Keys stay on the server and never reach the browser. Without a key, AI steps
-show a clear "unavailable" state.
+Add your Cloudflare Workers AI keys (`CLOUDFLARE_ACCOUNT_ID` and
+`CLOUDFLARE_API_TOKEN`) in `.env.local`. For the automatic fallback, add
+`GROQ_API_KEY` too. Keys stay on the server and never reach the browser.
+Without a key, AI steps show a clear "unavailable" state. On a hosted server
+such as Render, add the same variables in the service environment instead of a
+file.
 
 Optional PDF extraction setup:
 
@@ -69,7 +74,8 @@ All variables are server-side. See [.env.example](.env.example) for details.
 | `COOKIE_SECURE` | Force `Secure` cookies when the host does not send `X-Forwarded-Proto`. |
 | `APP_URL` | Public URL of the app. |
 | `AI_DAILY_USE_LIMIT` | Daily AI use cap per user. Default 30. |
-| `GROQ_API_KEY`, `GROQ_MODEL` | Primary research engine. |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_MODEL` | Primary research engine (Cloudflare Workers AI). The default model is `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Fallback research engine. Used when Cloudflare is unavailable, rate-limited, or out of quota. |
 | `ADAPTION_API_KEY`, `ADAPTION_MODEL` | Adaptive intelligence engine. |
 | `OPENALEX_EMAIL`, `OPENALEX_API_KEY` | OpenAlex polite pool or key. |
 | `SEMANTIC_SCHOLAR_API_KEY` | Higher limits for Semantic Scholar. |
@@ -95,7 +101,7 @@ app protects data. In short: server-only keys, ownership checks on every
 route, Row-Level Security on all tables, nonce-based CSP, HSTS, CSRF origin
 checks, rate limits, and a daily AI use cap.
 
-Do not commit `.env.local`, `.data/`, or database dumps.
+Do not commit `.env.local`, `.env`, `.data/`, or database dumps. `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` belong in `.env.local` for local use, and in the host's environment settings for production.
 
 ## Legal
 

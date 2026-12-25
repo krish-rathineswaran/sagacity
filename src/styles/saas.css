@@ -1315,6 +1315,10 @@
   margin-top: var(--space-6);
 }
 
+.sa-settings-layout > .sa-adaptive {
+  margin-top: 0;
+}
+
 .sa-engine-panel {
   display: flex;
   flex-direction: column;
@@ -2250,4 +2254,84 @@
   .legal-card {
     padding: var(--space-6);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Signup page and workspace buttons: green at rest, purple on hover    */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --action-ink: #10130b;
+  --action-green-start: #c6d79a;
+  --action-green-mid: #a9bd7a;
+  --action-green-end: #8fa360;
+  --action-purple-start: #c4adf6;
+  --action-purple-mid: #ad8eee;
+  --action-purple-end: #9b7be2;
+}
+
+.sa-auth-page .btn,
+.app-shell .btn {
+  background: linear-gradient(135deg, var(--action-green-start) 0%, var(--action-green-mid) 52%, var(--action-green-end) 100%) !important;
+  border-color: transparent !important;
+  color: var(--action-ink) !important;
+  box-shadow:
+    4px 4px 10px rgb(var(--rgb-shade) / 0.55),
+    -3px -3px 9px rgb(var(--rgb-moss) / 0.34),
+    inset 0 1px 0 rgb(var(--rgb-light) / 0.32) !important;
+}
+
+.sa-auth-page .btn:hover:not(:disabled),
+.app-shell .btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--action-purple-start) 0%, var(--action-purple-mid) 52%, var(--action-purple-end) 100%) !important;
+  border-color: transparent !important;
+  color: var(--action-ink) !important;
+  box-shadow:
+    4px 4px 12px rgb(var(--rgb-shade) / 0.55),
+    -4px -4px 12px rgb(var(--rgb-accent) / 0.44),
+    inset 0 1px 0 rgb(var(--rgb-light) / 0.4) !important;
+}
+
+.sa-auth-page .btn:active:not(:disabled),
+.app-shell .btn:active:not(:disabled) {
+  box-shadow: var(--neu-inset-sm) !important;
+}
+
+.sa-auth-page .btn:disabled,
+.app-shell .btn:disabled {
+  box-shadow: none !important;
+}
+
+.app-shell .icon-button {
+  background: linear-gradient(135deg, var(--action-green-start) 0%, var(--action-green-mid) 52%, var(--action-green-end) 100%) !important;
+  border-color: transparent !important;
+  color: var(--action-ink) !important;
+  box-shadow:
+    3px 3px 8px rgb(var(--rgb-shade) / 0.55),
+    -2px -2px 7px rgb(var(--rgb-moss) / 0.3),
+    inset 0 1px 0 rgb(var(--rgb-light) / 0.28) !important;
+}
+
+.app-shell .icon-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--action-purple-start) 0%, var(--action-purple-mid) 52%, var(--action-purple-end) 100%) !important;
+  border-color: transparent !important;
+  color: var(--action-ink) !important;
+  box-shadow:
+    3px 3px 9px rgb(var(--rgb-shade) / 0.55),
+    -3px -3px 9px rgb(var(--rgb-accent) / 0.42),
+    inset 0 1px 0 rgb(var(--rgb-light) / 0.36) !important;
+}
+
+.app-shell .icon-button:disabled {
+  box-shadow: none !important;
+}
+
+.sa-auth-page .sa-auth-switch button {
+  color: var(--moss-bright);
+  text-decoration-color: var(--moss);
+}
+
+.sa-auth-page .sa-auth-switch button:hover {
+  color: var(--action-purple-start);
+  text-decoration-color: var(--action-purple-start);
 }

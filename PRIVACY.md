@@ -1,6 +1,6 @@
 # Sagacity Privacy Policy
 
-Last updated: December 24, 2026
+Last updated: December 25, 2026
 
 This policy is the same as the in-app page at `/privacy`.
 
@@ -8,6 +8,10 @@ This policy is the same as the in-app page at `/privacy`.
 
 **Account data:** your name, email address, a hash of your password (scrypt),
 and a hash of your session token.
+
+**AI settings:** if you save your own provider in Settings, we store your
+provider choice, model, base URL, and API key on our server. The key is never
+sent back to the browser.
 
 **Your research content:** projects, research questions, saved and rejected
 papers, extracted claims and analyses, feedback, search plans, notes,
@@ -36,10 +40,13 @@ We share only what a task needs:
 
 - **Academic indexes** (OpenAlex, Semantic Scholar, Crossref, arXiv) receive
   your search queries and paper identifiers.
-- **AI providers** (Groq by default; Kilo, OpenRouter, Pollinations, or
-  Adaption Labs when configured) receive the research question, paper titles,
+- **AI providers** receive the research question, project brief, paper titles,
   abstracts or extracted text, and feedback needed for the step you started.
-  API keys stay on our server.
+  Cloudflare Workers AI is the main research engine, and Groq is used as an
+  automatic fallback when Cloudflare is unavailable, rate-limited, or out of
+  quota. Adaption Labs handles feedback adaptation, and Kilo, OpenRouter,
+  Pollinations, or a custom OpenAI-compatible endpoint may be used when
+  configured. API keys stay on our server.
 - **Database host** (Supabase, when `DATABASE_URL` is set) stores your data.
 - **Hosting provider** runs the server.
 

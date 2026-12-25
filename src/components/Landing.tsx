@@ -590,9 +590,13 @@ export function Landing({ user, onOpenAuth, onOpenWorkspace }: LandingProps) {
 
       <div className="lp-content">
         <header className="lp-nav lp-rise" style={rise(0, -10)}>
-          <div className="lp-wrap">
+          <div className="lp-wrap" style={{ position: 'relative' }}>
             <Brand />
-            <nav className="lp-nav-links" aria-label="Primary">
+            <nav
+              className="lp-nav-links"
+              aria-label="Primary"
+              style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}
+            >
               <a href="#platform">Platform</a>
               <a href="#method">Method</a>
               <a href="#principles">Principles</a>
