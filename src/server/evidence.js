@@ -670,7 +670,7 @@ Rules:
 6. relations: up to 3 pairs from {supports, contradicts, extends, replicates, challenges, related}. Each needs a short scopeNote (scope, population, method, dataset, time) and 1-2 evidence quotes copied from the abstracts. NEVER use "contradicts" just because two conclusions differ: if scope, method, population, dataset, or time period can explain the difference, use "related" and say so in the explanation. Use "contradicts" only for same-scope, comparable designs with opposing results.
 7. Look for conflicts too (stance supports/challenges/qualifies/mixed). Each conflict needs at least two different sources. If abstracts truly show no disagreement, return an empty conflicts array. Gaps are potential gaps only; word them as possibilities, never as established facts.
 8. Never quote text that is not in the abstract. Paraphrase in clear English.
-9. Keep the whole JSON compact so it finishes: overview <= 35 words; 3 themes (summary <= 22 words each); 3 methodologies (method/dataset/sampleSize/variables/approach <= 14 words each, strengths <= 8 words, 1-2 authorLimitations <= 12 words, 1-2 reviewerConcerns <= 12 words, limitations <= 8 words); up to 3 relations (explanation <= 20 words, scopeNote <= 14 words, evidence 1 quote <= 20 words per ref); up to 2 conflicts (summary <= 18 words, each claim <= 18 words); 3 gaps (rationale <= 16 words each). Do NOT write a literature review.
+9. Keep the whole JSON compact so it finishes: overview = 2-3 complete sentences (30-60 words) that answer the research question, state what the sources show overall, and say where they agree or differ with at least two source markers [S#] — never use the title or a topic label as the overview; 3 themes (summary = one full sentence of 12-22 words with [S#]); 3 methodologies (method/dataset/sampleSize/variables/approach <= 14 words each, strengths <= 8 words, 1-2 authorLimitations <= 12 words, 1-2 reviewerConcerns <= 12 words, limitations <= 8 words); up to 3 relations (explanation <= 20 words, scopeNote <= 14 words, evidence 1 quote <= 20 words per ref); up to 2 conflicts (summary <= 18 words, each claim <= 18 words); 3 gaps (rationale <= 16 words each). Do NOT write a literature review.
 10. No markdown, no bullet characters, no newlines inside strings, no extra keys. Return only the JSON object.`;
   return { prompt, papers: chosen, sources };
 }
@@ -738,6 +738,55 @@ export function composeReviewFromParts(project, { overview, themes, methodologie
   return { title: project.title || titleFromQuestion(project.question), sections };
 }
 
+function isSubstantiveOverview(text, project) {
+  const clean = cleanAIText(text, 900);
+  if (!clean) return false;
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length < 18) return false;
+  if (!/\[S\d+\]/.test(clean)) return false;
+  const norm = normalizeSpace(clean).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+  const title = normalizeSpace(project?.title || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+  const question = normalizeSpace(project?.question || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+  if (norm && (norm === title || norm === question)) return false;
+  return true;
+}
+
+/** Build a cited overview from already validated synthesis sections. */
+function composeOverviewFromParts(project, { chosen, themes, conflicts, gaps }) {
+  const stats = statsFor(chosen);
+  const total = chosen.length;
+  const years =
+    stats.yearMin && stats.yearMax
+      ? stats.yearMin === stats.yearMax
+        ? `${stats.yearMin}`
+        : `${stats.yearMin}–${stats.yearMax}`
+      : '';
+  const question = cleanAIText(project?.question || project?.title || 'the research question', 160);
+  const tidy = (value) => value.replace(/\s+([.,;:])/g, '$1');
+  const parts = [
+    `This synthesis compares ${total} included source${total === 1 ? '' : 's'}${years ? ` (${years})` : ''} on ${question}.`,
+  ];
+  if (themes.length) {
+    const themeBits = themes
+      .slice(0, 3)
+      .map((theme) => `${cleanAIText(theme.title, 80)} ${markersFor(theme.sourceIds.slice(0, 2))}`.trim());
+    parts.push(`The evidence groups into ${themes.length} theme${themes.length === 1 ? '' : 's'}: ${themeBits.join('; ')}.`);
+  }
+  if (conflicts.length) {
+    const conflict = conflicts[0];
+    const refs = [...new Set(conflict.positions.flatMap((p) => p.sourceIds || []))].slice(0, 3);
+    parts.push(tidy(`Sources disagree on ${cleanAIText(conflict.topic, 80)} ${markersFor(refs)}.`));
+  } else if (gaps.length) {
+    const gap = gaps[0];
+    parts.push(tidy(`A reported gap is ${cleanAIText(gap.gap, 90)} ${markersFor(gap.sourceIds.slice(0, 2))}.`));
+  }
+  if (themes.length && gaps.length) {
+    const gap = gaps[0];
+    parts.push(tidy(`Further work is needed on ${cleanAIText(gap.gap, 90)} ${markersFor(gap.sourceIds.slice(0, 2))}.`));
+  }
+  return truncate(parts.join(' '), 520);
+}
+
 /**
  * Validate an AI synthesis reply. Unsupported citations are removed; every
  * structured item must cite at least one real source. Conflicts that cite only
@@ -748,8 +797,7 @@ export function normalizeAISynthesis(aiObj, project, papers, model) {
   const { papers: chosen, sources, validRefs } = assignRefs(papers, MAX_SOURCES);
   const stats = statsFor(chosen);
 
-  const overview = cleanCitedProse(aiObj.overview, validRefs, { require: false, maxLen: 520 }) ||
-    `Evidence synthesis based on ${chosen.length} included sources.`;
+  const rawOverview = cleanCitedProse(aiObj.overview, validRefs, { require: false, maxLen: 520 });
 
   const themes = [];
   for (const raw of Array.isArray(aiObj.themes) ? aiObj.themes : []) {
@@ -867,6 +915,12 @@ export function normalizeAISynthesis(aiObj, project, papers, model) {
     const sourceIds = cleanRefArray(raw?.sourceIds, validRefs, 5);
     if (gap && rationale && sourceIds.length) gaps.push({ gap, rationale, sourceIds });
   }
+
+  // The overview must be a real cited summary. If the model returned only the
+  // topic or the title, compose one from the validated, cited sections.
+  const overview = isSubstantiveOverview(rawOverview, project)
+    ? rawOverview
+    : composeOverviewFromParts(project, { chosen, themes, conflicts, gaps });
 
   const reviewSections = [];
   for (const raw of Array.isArray(aiObj.review?.sections) ? aiObj.review.sections : []) {

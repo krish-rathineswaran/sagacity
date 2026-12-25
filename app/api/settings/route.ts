@@ -4,6 +4,7 @@ import { loadAuthUserById, requireAuth } from '@/server/auth';
 import { AI_PRESETS, aiStatus, buildConfigInput, getAIConfig } from '@/server/ai.js';
 import { getAdaptionConfig, isAdaptionConfigured } from '@/lib/ai/adaption';
 import { getGroqConfig, isGroqConfigured } from '@/lib/ai/groq';
+import { getCloudflareConfig, isCloudflareConfigured } from '@/lib/ai/cloudflare';
 import { aiUsageFor, readJson, withRoute } from '@/server/http';
 
 export const runtime = 'nodejs';
@@ -20,6 +21,7 @@ function providerSummary(config: any, user: any) {
   const status = aiStatus(config);
   const adaption = getAdaptionConfig();
   const groq = getGroqConfig();
+  const cloudflare = getCloudflareConfig();
   return {
     research: {
       provider: config.provider,
@@ -39,6 +41,12 @@ function providerSummary(config: any, user: any) {
       ready: isAdaptionConfigured(),
       hasKey: Boolean(adaption.apiKey),
       envKey: Boolean(process.env.ADAPTION_API_KEY),
+    },
+    cloudflare: {
+      configured: isCloudflareConfigured(),
+      envKey: Boolean(cloudflare.envKey),
+      model: cloudflare.model,
+      baseUrl: cloudflare.baseUrl,
     },
     groq: {
       configured: isGroqConfigured(),

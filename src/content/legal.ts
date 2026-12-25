@@ -17,7 +17,7 @@ const REPO_URL = 'https://github.com/krish-rathineswaran/sagacity';
 export const TERMS_OF_SERVICE: LegalDocument = {
   slug: 'terms',
   title: 'Terms of Service',
-  updated: 'December 24, 2026',
+  updated: 'December 25, 2026',
   intro:
     'These terms cover your use of the hosted Sagacity service. The Sagacity source code is available under the MIT License.',
   sections: [
@@ -63,7 +63,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       heading: '6. Third-party content and services',
       body: [
-        'Sagacity uses academic indexes (OpenAlex, Semantic Scholar, Crossref, arXiv), AI providers, and a database host to run the service. Papers and citations belong to their authors and publishers. Your use of a paper is subject to its license and the terms of the source.',
+        'Sagacity uses academic indexes (OpenAlex, Semantic Scholar, Crossref, arXiv), AI providers (Cloudflare Workers AI as the main research engine, Groq as an automatic fallback, Adaption Labs for feedback adaptation, and other optional providers when configured), and a database host to run the service. Providers receive only the content needed for the step you started, and their own terms apply to that processing. Papers and citations belong to their authors and publishers. Your use of a paper is subject to its license and the terms of the source.',
       ],
     },
     {
@@ -104,13 +104,14 @@ export const TERMS_OF_SERVICE: LegalDocument = {
 export const PRIVACY_POLICY: LegalDocument = {
   slug: 'privacy',
   title: 'Privacy Policy',
-  updated: 'December 24, 2026',
+  updated: 'December 25, 2026',
   intro: 'This policy explains what Sagacity collects, why, and who receives it.',
   sections: [
     {
       heading: '1. What we collect',
       body: [
         'Account data: your name, email address, a hash of your password (scrypt), and a hash of your session token.',
+        'AI settings: if you save your own provider in Settings, we store your provider choice, model, base URL, and API key on our server. The key is never sent back to the browser.',
         'Research content: projects, research questions, saved and rejected papers, extracted claims and analyses, feedback, search plans, notes, syntheses, review outlines and drafts, and preferences.',
         'Paper documents: PDF text that Sagacity extracts and stores so you can cite pages and sections.',
         'Technical data: server logs record basic request data such as time, route, status code, and a shortened address, to run the service and block abuse. We do not log passwords, session tokens, or API keys.',
@@ -132,7 +133,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       body: ['We share only what a task needs. We do not sell your data, and we do not use your content for ads.'],
       list: [
         'Academic indexes (OpenAlex, Semantic Scholar, Crossref, arXiv) receive your search queries and paper identifiers.',
-        'AI providers (Groq by default; Kilo, OpenRouter, Pollinations, or Adaption Labs when configured) receive the research question, paper titles, abstracts or extracted text, and feedback needed for the step you started. API keys stay on our server.',
+        'AI providers receive the research question, project brief, paper titles, abstracts or extracted text, and feedback needed for the step you started. Cloudflare Workers AI is the main research engine, and Groq is used as an automatic fallback when Cloudflare is unavailable, rate-limited, or out of quota. Adaption Labs handles feedback adaptation, and Kilo, OpenRouter, Pollinations, or a custom OpenAI-compatible endpoint may be used when configured. API keys stay on our server.',
         'Database host (Supabase, when DATABASE_URL is set) stores your data.',
         'Hosting provider runs the server.',
       ],
